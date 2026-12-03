@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bélgica en cuatro días</title>
+<style>
+/* Layout: cabecera + pestañas fijas (Plan, tres ciudades, Billetes); cada lugar es una fila que abre Google Maps */
+:root{
+  --bg:#f2f5f6; --surface:#ffffff; --ink:#13242d; --muted:#53666f; --line:#d5dee2;
+  --accent:#b8322a; --accent-ink:#ffffff; --teal:#1d6b74; --teal-soft:#dcedef; --gold:#8a6a12; --gold-soft:#f6ecc9;
+  --font-head:'Space Grotesk',system-ui,sans-serif; --font-body:'Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1b21; --surface:#17262e; --ink:#e8eff2; --muted:#9db0b8; --line:#2b3e48;
+  --accent:#ef6a5f; --accent-ink:#1a0a08; --teal:#6cc3cc; --teal-soft:#183c42; --gold:#e3c15a; --gold-soft:#3a3115; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1b21; --surface:#17262e; --ink:#e8eff2; --muted:#9db0b8; --line:#2b3e48;
+  --accent:#ef6a5f; --accent-ink:#1a0a08; --teal:#6cc3cc; --teal-soft:#183c42; --gold:#e3c15a; --gold-soft:#3a3115; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--ink)}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{background:var(--ink);color:#f2f5f6;padding-block:22px 18px}
+header h1{font-family:var(--font-head);font-size:1.9rem;line-height:1.1;margin:0 0 6px;text-wrap:balance;letter-spacing:-.01em}
+header p{margin:0;color:#b9c9d0;font-size:.92rem}
+.route{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;font-family:var(--font-head);font-size:.82rem;letter-spacing:.06em;text-transform:uppercase}
+.route span{border:1px solid #3d5561;border-radius:99px;padding:3px 10px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav button{font:inherit;font-family:var(--font-head);font-weight:600;font-size:.9rem;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:12px 10px;cursor:pointer;white-space:nowrap}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav button:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+main{padding-block:18px 48px}
+section[hidden]{display:none}
+h2{font-family:var(--font-head);font-size:1.3rem;margin:26px 0 10px;text-wrap:balance}
+h2:first-child{margin-top:4px}
+h3{font-family:var(--font-head);font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
+.note{background:var(--gold-soft);color:var(--ink);border-radius:8px;padding:10px 12px;font-size:.88rem;margin:0 0 14px}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.day header{all:unset;display:block;margin-bottom:6px}
+.day .when{font-family:var(--font-head);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.day h2{margin:2px 0 4px;font-size:1.2rem}
+.day p{margin:0 0 8px;color:var(--muted);font-size:.9rem}
+.list{display:flex;flex-direction:column;gap:8px}
+a.place{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:11px 12px;min-width:0}
+.day a.place{background:var(--bg)}
+a.place:hover{border-color:var(--teal)}
+a.place .name{font-weight:600;min-width:0;overflow-wrap:anywhere}
+a.place .desc{grid-column:1;color:var(--muted);font-size:.86rem;min-width:0}
+a.place .go{grid-column:2;grid-row:1/span 2;align-self:center;font-family:var(--font-head);font-size:.78rem;font-weight:600;color:var(--teal);white-space:nowrap}
+.tag{display:inline-block;font-family:var(--font-head);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;font-weight:600;border-radius:4px;padding:1px 6px;margin-right:6px;vertical-align:1px;background:var(--teal-soft);color:var(--teal)}
+.tag.eat{background:var(--gold-soft);color:var(--gold)}
+.tag.rate{background:var(--ink);color:var(--bg)}
+.tag.mine{background:var(--accent);color:var(--accent-ink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 6px;color:var(--ink);font-size:1rem;letter-spacing:0;text-transform:none}
+.card p{margin:0 0 8px}
+.btn{display:inline-block;background:var(--accent);color:var(--accent-ink);font-family:var(--font-head);font-weight:600;text-decoration:none;border-radius:8px;padding:10px 14px;margin:4px 8px 4px 0}
+.btn.alt{background:none;color:var(--ink);border:1px solid var(--line)}
+ul{padding-left:20px;margin:6px 0}
+li{margin:3px 0}
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:440px;font-size:.9rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-family:var(--font-head);font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+small.src{color:var(--muted);display:block;margin-top:14px}
+@media (prefers-reduced-motion:no-preference){a.place{transition:border-color .15s}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+
+<style>[hidden]{display:none!important}img{max-width:100%}</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Bélgica en cuatro días</h1>
+  <p>Sábado 5 a martes 8 de diciembre de 2026</p>
+  <div class="route"><span>Bruselas</span><span>Gante</span><span>Brujas</span></div>
+</div></header>
+
+<nav><div class="wrap" role="tablist" id="tabs"></div></nav>
+
+<main class="wrap">
+
+<section id="plan">
+  <p class="note">Salida el sábado por la tarde y vuelta el martes a primera hora. Duermes en Bruselas: el domingo haces Gante y Brujas en un solo día (también te encaja con el billete de fin de semana) y el lunes lo dedicas a Bruselas. Toca cualquier lugar para abrirlo en Google Maps.</p>
+  <div id="days"></div>
+</section>
+
+<section id="bruselas" hidden></section>
+<section id="gante" hidden></section>
+<section id="brujas" hidden></section>
+
+<section id="lista" hidden>
+  <div class="card">
+    <h3>Tu lista de Google Maps</h3>
+    <p>Todos los sitios de tu lista, por ciudad y con tu nota de Google. También están repartidos en el plan y en la pestaña de cada ciudad con la etiqueta "Tu lista".</p>
+    <a class="btn" href="https://www.google.com/maps/placelists/list/QkioEYuLZ_kpY9TBqOL6wVPuEYkW_w?source=sh%2Fx%2Fuk%2Fm0%2F0&amp;kgs=e23219d3a97ee498" target="_blank" rel="noopener">Abrir lista en Maps</a>
+  </div>
+  <div id="extra" class="list"></div>
+</section>
+
+<section id="billetes" hidden>
+  <p class="note">En Bélgica el tren es la opción más cómoda y segura entre las tres ciudades. Compra solo en la web oficial de SNCB/NMBS o en su app, sin intermediarios.</p>
+
+  <div class="card">
+    <h3>Comprar en la web oficial (recomendado)</h3>
+    <p>SNCB/NMBS es el operador belga. Los precios son fijos y dependen de la distancia, no de la hora ni de la antelación, así que no hace falta correr a comprar. No hay reservas de asiento en estos trenes.</p>
+    <a class="btn" href="https://www.belgiantrain.be/en" target="_blank" rel="noopener">Web oficial SNCB</a>
+    <a class="btn alt" href="https://www.belgiantrain.be/en/travel-info/origin-destination/brussels-ghent" target="_blank" rel="noopener">Bruselas ⇄ Gante</a>
+  </div>
+
+  <h3>Trayectos del plan</h3>
+  <div class="table"><table>
+    <thead><tr><th>Tramo</th><th>Duración aprox.</th><th>Día</th></tr></thead>
+    <tbody>
+      <tr><td>Bruselas → Gante</td><td>30–35 min</td><td>Domingo mañana</td></tr>
+      <tr><td>Gante → Brujas</td><td>22–27 min</td><td>Domingo tarde</td></tr>
+      <tr><td>Brujas → Bruselas</td><td>1 h – 1 h 10</td><td>Domingo noche</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Ahorrar</h3>
+  <div class="card">
+    <ul>
+      <li>El billete de fin de semana (ida y vuelta a mitad de precio desde el viernes a las 19:00 durante el fin de semana) puede aplicar a tu excursión del domingo. Como haces Bruselas → Gante → Brujas → Bruselas, mira en la web si lo vende para ese recorrido o si sale mejor comprar los tres tramos sueltos.</li>
+      <li>Menores de 26 años tienen tarifa joven.</li>
+      <li>Si subes sin billete, el revisor te lo vende a precio de a bordo, más caro.</li>
+    </ul>
+  </div>
+
+  <h3>Autobús</h3>
+  <div class="card">
+    <p>El autobús sale algo más barato (en Omio, Bruselas–Brujas desde unos 5 €, frente a unos 13 € en tren) pero tarda más y puede atascarse. Para una excursión de un día compensa el tren.</p>
+    <a class="btn alt" href="https://www.flixbus.es" target="_blank" rel="noopener">FlixBus (web oficial)</a>
+  </div>
+
+  <h3>Compra segura</h3>
+  <div class="card">
+    <ul>
+      <li>Comprueba que la dirección empieza por <strong>belgiantrain.be</strong> antes de pagar.</li>
+      <li>Evita revendedores que añaden comisión; las máquinas de las estaciones también venden al precio oficial.</li>
+      <li>Descarga la app SNCB-NMBS para tener el billete y los horarios en el móvil.</li>
+    </ul>
+  </div>
+</section>
+
+<small class="src">Información reunida de Brussels Times, Fodor's, Wanderlog, SNCB, Omio y guías de mercados navideños. Las valoraciones de Google cambian a diario: al abrir el sitio en Maps verás la actual. Horarios y reservas, mejor confirmarlos antes de ir.</small>
+</main>
+
+<script>
+var MAPS="https://www.google.com/maps/search/?api=1&query=";
+function link(p,city){
+  var q=encodeURIComponent(p.q||(p.n+" "+city));
+  var tag=p.eat?'<span class="tag eat">Comer</span>':'<span class="tag">Visitar</span>';
+  var rate=p.r?'<span class="tag rate">★ '+p.r+'</span>':'';
+  var mine=p.mine?'<span class="tag mine">Tu lista</span>':'';
+  return '<a class="place" href="'+MAPS+q+'" target="_blank" rel="noopener">'+
+    '<span class="name">'+tag+mine+p.n+' '+rate+'</span><span class="desc">'+p.d+'</span><span class="go">Abrir en Maps →</span></a>';
+}
+function list(arr,city){return '<div class="list">'+arr.map(function(p){return link(p,city)}).join('')+'</div>'}
+
+var DATA={
+ bruselas:{city:"Bruselas",title:"Bruselas",
+  see:[
+   {n:"Grand-Place",d:"La plaza principal; de noche, espectáculo de luz y sonido en Navidad."},
+   {n:"Manneken Pis",d:"La estatua más famosa de la ciudad, a cinco minutos andando de la plaza."},
+   {n:"Galeries Royales Saint-Hubert",d:"Galerías cubiertas del siglo XIX, muy decoradas en Navidad."},
+   {n:"Atomium",d:"Estructura de 1958 con exposición y mirador; mejor a primera hora."},
+   {n:"Cathédrale Saints-Michel-et-Gudule",d:"Catedral gótica en lo alto del centro."},
+   {n:"Mont des Arts",d:"Jardines y mirador sobre el centro histórico."},
+   {n:"Place du Grand Sablon",d:"Plaza de anticuarios, chocolaterías y la iglesia de Notre-Dame du Sablon."},
+   {n:"Winter Wonders",q:"Winter Wonders Bruxelles Marché de Noël",d:"Mercado navideño: 27 nov–3 ene, cada día de 12:00 a 22:00."}],
+  eat:[
+   {n:"Encré Café",d:"Según Google Maps, la mejor cafetería de Bélgica.",eat:1},
+   {n:"Café Capitale",d:"Tercera cafetería mejor valorada del país según Google Maps; en pleno centro.",eat:1},
+   {n:"Chez Léon",d:"Clásico de mejillones con patatas en la calle de los Bouchers.",eat:1},
+   {n:"203",q:"203 restaurant Bruxelles",d:"Bistró de menú semanal y vinos naturales. Sin reserva: llega pronto.",eat:1},
+   {n:"Fritland",q:"Fritland Rue Henri Maus 49 Bruxelles",d:"Patatas fritas belgas, económico.",eat:1},
+   {n:"Bia Mara",q:"Bia Mara Rue du Marché aux Poulets 41 Bruxelles",d:"Fish and chips en el centro, buena relación calidad-precio.",eat:1},
+   {n:"Delirium Café",q:"Delirium Café Bruxelles",d:"Bar famoso por su enorme carta de cervezas.",eat:1}]},
+ gante:{city:"Gante",title:"Gante",
+  see:[
+   {n:"Gravensteen",d:"Castillo medieval de los condes de Flandes en pleno centro."},
+   {n:"Graslei y Korenlei",q:"Graslei Gent",d:"Los muelles de casas gremiales junto al canal; la postal de Gante."},
+   {n:"Catedral de San Bavón",q:"Sint-Baafskathedraal Gent",d:"Alberga el Políptico de Gante (Cordero Místico)."},
+   {n:"Belfort",q:"Belfort van Gent",d:"Torre campanario con vistas, patrimonio UNESCO."},
+   {n:"Puente de San Miguel",q:"Sint-Michielsbrug Gent",d:"El mejor mirador de las tres torres."},
+   {n:"Patershol",q:"Patershol Gent",d:"Barrio medieval de callejuelas, restaurantes y vida nocturna."},
+   {n:"Mercado de Navidad de Gante",q:"Gentse Winterfeesten Gent",d:"Abre el 3 dic y sigue hasta el 3 ene; las fachadas iluminadas hacen de fondo."}],
+  eat:[
+   {n:"Oak",q:"Oak restaurant Gent",r:"4.8",d:"El mejor valorado en Google según Wanderlog. Reserva.",eat:1},
+   {n:"Frites Atelier",q:"Frites Atelier Gent",r:"4.5",d:"Patatas fritas gourmet; más de 6.800 reseñas en Google.",eat:1},
+   {n:"Mémé Gusta",q:"Mémé Gusta Gent",d:"Cocina casera de producto con sello Fodor's; famoso su estofado de cerdo.",eat:1},
+   {n:"Balls & Glory",q:"Balls & Glory Gent",r:"4.3",d:"Albóndigas gourmet, informal y rápido.",eat:1},
+   {n:"Pakhuis",q:"Pakhuis Gent",r:"4.2",d:"Brasserie italo-francesa con marisco, en un antiguo almacén.",eat:1},
+   {n:"Publiek",q:"Publiek Gent",d:"Cocina moderna muy comentada en reseñas de Google.",eat:1},
+   {n:"De Gekroonde Hoofden",q:"De Gekroonde Hoofden Gent",d:"Cocina flamenca, apuntado como joya escondida.",eat:1}]},
+ brujas:{city:"Brujas",title:"Brujas",
+  see:[
+   {n:"Markt y Belfort",q:"Belfort Brugge",d:"Plaza mayor con la torre campanario de 83 m; el mercado navideño está aquí."},
+   {n:"Burg",q:"Burg Brugge",d:"Plaza del Ayuntamiento y la Basílica de la Santa Sangre."},
+   {n:"Rozenhoedkaai",q:"Rozenhoedkaai Brugge",d:"El rincón más fotografiado de los canales."},
+   {n:"Begijnhof",q:"Begijnhof Brugge",d:"Beaterio medieval, tranquilo y patrimonio UNESCO."},
+   {n:"Iglesia de Nuestra Señora",q:"Onze-Lieve-Vrouwekerk Brugge",d:"Guarda la Virgen con el Niño de Miguel Ángel."},
+   {n:"Minnewater",q:"Minnewater Brugge",d:"Lago del amor y parque, ideal al atardecer."},
+   {n:"Museo Groeninge",q:"Groeningemuseum Brugge",d:"Primitivos flamencos."},
+   {n:"Mercado de Navidad de Brujas",q:"Kerstmarkt Brugge Markt",d:"20 nov–3 ene, con pista de hielo."}],
+  eat:[
+   {n:"Bistro Bruut",q:"Bistro Bruut Brugge",r:"4.6",d:"Muy bien valorado en Google según Wanderlog; precio alto, reserva.",eat:1},
+   {n:"'t Brugs Beertje",q:"'t Brugs Beertje Brugge",d:"Café de cervezas entre los mejor valorados de Bélgica en Google Maps.",eat:1},
+   {n:"Chez Albert",q:"Chez Albert Brugge",d:"Destacado en listas de Trip.com.",eat:1},
+   {n:"Poules Moules",q:"Poules Moules Brugge",d:"Mejillones, de los más recomendados en Trip.com.",eat:1},
+   {n:"Den Gouden Karpel",q:"Den Gouden Karpel Brugge",d:"Pescado y marisco junto a la Vismarkt.",eat:1},
+   {n:"Breydel De Coninc",q:"Breydel De Coninc Brugge",d:"Mejillones en edificio histórico cerca de la plaza.",eat:1},
+   {n:"Bistro Villa Julia",q:"Bistro Villa Julia Brugge",d:"Menú de mediodía de buen precio según Fodor's.",eat:1}]}
+};
+
+/* Lugares de la lista de Google Maps del usuario. "as" actualiza un lugar que ya existe; el resto se añade. Nota entre paréntesis: número de reseñas en Google. */
+var MINE={
+ bruselas:[
+  {as:"Grand-Place"},
+  {as:"Manneken Pis",r:"4,0 (86.564)"},
+  {as:"Galeries Royales Saint-Hubert",r:"4,5 (46.735)"},
+  {as:"Cathédrale Saints-Michel-et-Gudule",r:"4,7 (25.136)"},
+  {as:"Mont des Arts",r:"4,6 (18.124)"},
+  {as:"Place du Grand Sablon"},
+  {n:"Église Notre-Dame des Victoires au Sablon",r:"4,6 (6.057)",d:"Iglesia católica en el Sablon."},
+  {n:"Palais Royal de Bruxelles",r:"4,5 (16.739)",d:"Tu lista lo marca como cerrado temporalmente: confirma antes de ir."},
+  {n:"Parc de Bruxelles",r:"4,4 (22.195)",d:"Parque en el centro, frente al Palacio Real."},
+  {n:"Parc du Cinquantenaire",r:"4,6 (41.450)",d:"Parque con arco triunfal y museos."},
+  {n:"Parlamentarium",q:"Parlamentarium Bruxelles",r:"4,5 (8.821)",d:"Museo del Parlamento Europeo. Comprueba horario del lunes."},
+  {n:"Pont Boniface",q:"Pont Boniface Bruxelles",r:"4,7 (4.402)",d:"Puente de la lista, en Ixelles."},
+  {n:"2be Shop",q:"2be Shop Rue du Dam 20 1000 Bruxelles",r:"4,6 (4.931)",d:"Comercio. Rue du Dam 20, 1000 Bruselas."},
+  {n:"Brasserie Volle Gas",q:"Brasserie Volle Gas Bruxelles",r:"4,3 (3.330)",d:"Brasería, 20–40 €.",eat:1},
+  {n:"Les Brassins",q:"Les Brassins Bruxelles",r:"4,3 (1.804)",d:"Cocina belga, 20–60 €.",eat:1},
+  {n:"Nüetnigenough",q:"Nüetnigenough Bruxelles",r:"4,6 (3.694)",d:"Cocina belga, 30–40 €.",eat:1},
+  {n:"In 't Spinnekopke",q:"In 't Spinnekopke Bruxelles",r:"4,4 (1.276)",d:"Brasería, 20–40 €.",eat:1},
+  {n:"Fin de Siècle",q:"Fin De Siecle Bruxelles",r:"4,6 (10.885)",d:"Cocina belga, 20–30 €.",eat:1}],
+ gante:[
+  {as:"Gravensteen",r:"4,6 (37.026)"},
+  {as:"Belfort",r:"4,6 (8.810)"},
+  {as:"Catedral de San Bavón",r:"4,7 (15.125)"},
+  {as:"Graslei y Korenlei",r:"4,8 (1.222)"},
+  {as:"Puente de San Miguel",r:"4,8 (4.984)"},
+  {n:"Korenmarkt",q:"Korenmarkt Gent",d:"Plaza del centro, junto a los muelles."}],
+ brujas:[
+  {as:"Markt y Belfort",r:"4,7 (30.140)"},
+  {as:"Burg",r:"4,7 (4.624)"},
+  {as:"Rozenhoedkaai"},
+  {as:"Minnewater",r:"4,6 (11.894)"},
+  {n:"Basílica de la Santa Sangre",q:"Basilica of the Holy Blood Brugge",r:"4,7 (6.268)",d:"Iglesia en la plaza del Burg."},
+  {n:"Canal Brugge-Oostende",q:"Kanaal Brugge-Oostende",r:"4,9 (39)",d:"Canal de la lista."}]
+};
+Object.keys(MINE).forEach(function(k){
+  var d=DATA[k];
+  MINE[k].forEach(function(m){
+    var ex=m.as&&d.see.concat(d.eat).filter(function(p){return p.n===m.as})[0];
+    if(ex){ex.mine=1;if(m.r)ex.r=m.r}
+    else{m.mine=1;(m.eat?d.eat:d.see).push(m)}
+  });
+});
+
+var DAYS=[
+ {when:"Sábado 5 · Bruselas",title:"Llegada y noche en la Grand-Place",
+  txt:"Llegas por la tarde: instálate, cena y paseo por el centro iluminado. Nada de prisas.",
+  items:[["bruselas","Grand-Place"],["bruselas","Winter Wonders"],["bruselas","Chez Léon"]]},
+ {when:"Domingo 6 · Gante y Brujas",title:"Dos ciudades en un día",
+  txt:"Tren a Gante sobre las 9:00 (30–35 min). Gante por la mañana y comida, tren a Brujas (22–27 min) a primera hora de la tarde, y vuelta a Bruselas hacia las 21:00 (~1 h). Comprueba el último tren antes de salir.",
+  items:[["gante","Gravensteen"],["gante","Graslei y Korenlei"],["gante","Puente de San Miguel"],["gante","Catedral de San Bavón"],["gante","Belfort"],["gante","Frites Atelier"],["brujas","Markt y Belfort"],["brujas","Burg"],["brujas","Basílica de la Santa Sangre"],["brujas","Rozenhoedkaai"],["brujas","Begijnhof"],["brujas","Minnewater"],["brujas","Mercado de Navidad de Brujas"],["brujas","Bistro Bruut"]]},
+ {when:"Lunes 7 · Bruselas",title:"Bruselas a fondo",
+  txt:"Día completo en la capital, casi todo andando. Muchos museos cierran los lunes, así que el plan se centra en exteriores y monumentos.",
+  items:[["bruselas","Parc du Cinquantenaire"],["bruselas","Parlamentarium"],["bruselas","Atomium"],["bruselas","Cathédrale Saints-Michel-et-Gudule"],["bruselas","Mont des Arts"],["bruselas","Palais Royal de Bruxelles"],["bruselas","Parc de Bruxelles"],["bruselas","Place du Grand Sablon"],["bruselas","Église Notre-Dame des Victoires au Sablon"],["bruselas","Galeries Royales Saint-Hubert"],["bruselas","Manneken Pis"],["bruselas","Fin de Siècle"]]},
+ {when:"Martes 8 · Salida",title:"Vuelta a primera hora",
+  txt:"Sin visitas. Si te sobra un rato antes de salir, un café en Encré Café.",
+  items:[["bruselas","Encré Café"]]}
+];
+
+function find(city,name){
+  var d=DATA[city];
+  return d.see.concat(d.eat).filter(function(p){return p.n===name})[0];
+}
+document.getElementById("days").innerHTML=DAYS.map(function(day){
+  return '<article class="day"><header><span class="when">'+day.when+'</span><h2>'+day.title+'</h2><p>'+day.txt+'</p></header><div class="list">'+
+    day.items.map(function(it){return link(find(it[0],it[1]),DATA[it[0]].city)}).join('')+'</div></article>';
+}).join('');
+
+["bruselas","gante","brujas"].forEach(function(k){
+  var d=DATA[k];
+  document.getElementById(k).innerHTML=
+    '<h2>Qué ver en '+d.title+'</h2>'+list(d.see,d.city)+
+    '<h2>Dónde comer</h2><p class="note">Las estrellas son la nota en Google según Wanderlog; el resto son sitios bien valorados o recomendados por las fuentes citadas. Abre Maps para ver la nota de hoy.</p>'+list(d.eat,d.city);
+});
+
+document.getElementById("extra").innerHTML=["bruselas","gante","brujas"].map(function(k){
+  var d=DATA[k];
+  return '<h2>'+d.title+'</h2>'+list(d.see.concat(d.eat).filter(function(p){return p.mine}),d.city);
+}).join('');
+
+var TABS=[["plan","Plan"],["bruselas","Bruselas"],["gante","Gante"],["brujas","Brujas"],["lista","Mi lista"],["billetes","Billetes"]];
+var tabsEl=document.getElementById("tabs");
+tabsEl.innerHTML=TABS.map(function(t){return '<button role="tab" data-t="'+t[0]+'">'+t[1]+'</button>'}).join('');
+function show(id){
+  if(!TABS.some(function(t){return t[0]===id}))id="plan";
+  TABS.forEach(function(t){document.getElementById(t[0]).hidden=t[0]!==id});
+  Array.prototype.forEach.call(tabsEl.children,function(b){b.setAttribute("aria-selected",b.dataset.t===id)});
+}
+tabsEl.addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  location.hash=b.dataset.t;show(b.dataset.t);window.scrollTo(0,0);
+});
+window.addEventListener("hashchange",function(){show(location.hash.slice(1))});
+show(location.hash.slice(1));
+</script>
+
+</body>
+</html>
